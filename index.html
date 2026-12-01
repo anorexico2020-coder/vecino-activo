@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Vecino Activo — Reporta fallas y descubre emprendedores en Brión</title>
+<meta name="description" content="Vecino Activo: reporta fallas de servicios públicos con foto y descubre emprendedores locales del Municipio Brión, Edo. Miranda." />
+<meta name="theme-color" content="#075985" />
+<meta property="og:title" content="Vecino Activo — Brión" />
+<meta property="og:description" content="Reporta fallas de servicios con foto y apoya a los emprendedores de tu municipio." />
+<meta property="og:type" content="website" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    fontFamily: { sans:['Inter','system-ui','sans-serif'], display:['Plus Jakarta Sans','Inter','sans-serif'] },
+    colors: {
+      costa:{50:'#f0f9ff',100:'#e0f2fe',200:'#bae6fd',600:'#0284c7',700:'#0369a1',800:'#075985',900:'#0c4a6e'},
+      manglar:{50:'#ecfdf5',100:'#d1fae5',600:'#059669',700:'#047857'},
+    },
+    boxShadow:{ xs:'0 1px 2px 0 rgb(0 0 0 / 0.04)' },
+  }},
+};
+</script>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif;background:#f1f5f9;color:#0f172a;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+  h1,h2,h3,.font-display{font-family:'Plus Jakarta Sans','Inter',sans-serif}
+
+  .map-shell{
+    position:relative;width:100%;background:#dbeafe;
+    overflow:hidden;user-select:none;touch-action:none;
+    border-radius:14px;contain:layout paint;
+  }
+  .map-shell.is-medium{height:440px}
+  .map-shell.is-large{height:calc(100vh - 160px);min-height:520px}
+  @media (max-width:1023px){ .map-shell.is-large{height:60vh;min-height:380px} }
+  .map-shell{cursor:grab}
+  .map-shell:active{cursor:grabbing}
+  .map-shell.picking-mode,.map-shell.picking-mode:active{cursor:crosshair !important}
+
+  .map-pin{
+    position:absolute;transform:translate(-50%,-100%);
+    z-index:20;cursor:pointer;padding:0;border:0;background:transparent;
+    transition:transform .16s ease;
+  }
+  .map-pin:hover,.map-pin:focus-visible{transform:translate(-50%,-108%) scale(1.12);z-index:35;outline:none}
+  .map-pin-body{
+    width:36px;height:36px;border-radius:9999px 9999px 9999px 4px;transform:rotate(-45deg);
+    border:3px solid #fff;box-shadow:0 8px 18px rgba(15,23,42,.32);
+    display:flex;align-items:center;justify-content:center;position:relative;
+  }
+  .map-pin-icon{transform:rotate(45deg);font-size:15px;line-height:1}
+  .map-pin.has-photo::after{
+    content:'📷';position:absolute;top:-6px;right:-6px;
+    width:18px;height:18px;border-radius:9999px;background:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:9px;
+    box-shadow:0 2px 4px rgba(15,23,42,.25);transform:rotate(45deg);
+  }
+
+  .draft-pin{position:absolute;transform:translate(-50%,-100%);z-index:50;cursor:move;touch-action:none}
+  .draft-pin-pulse{
+    position:absolute;bottom:-6px;left:50%;width:24px;height:24px;margin-left:-12px;
+    border-radius:9999px;background:rgba(225,29,72,.35);
+    animation:radarPulse 1.5s infinite ease-out;pointer-events:none;
+  }
+  .draft-pin-pulse.emp{background:rgba(5,150,105,.35)}
+  @keyframes radarPulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(2.4);opacity:0}}
+
+  .thin-scroll::-webkit-scrollbar{width:6px}
+  .thin-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9999px}
+
+  .sector-hotspot{transition:opacity .15s ease}
+  .sector-hotspot:hover circle{filter:drop-shadow(0 0 6px rgba(2,132,199,.8))}
+  .sector-hotspot:focus-visible{outline:none}
+  .sector-hotspot:focus-visible circle{stroke:#fbbf24;stroke-width:3}
+
+  .field-error{border-color:#e11d48 !important;box-shadow:0 0 0 3px rgba(225,29,72,.12)}
+  .field-msg{color:#be123c;font-size:11px;margin-top:2px;font-weight:600}
+
+  .view{display:none}
+  .view.active{display:block}
+  .view-flex{display:none}
+  .view-flex.active{display:flex}
+
+  .step-indicator{display:flex;align-items:center;gap:8px}
+  .step-dot{width:28px;height:28px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:#e2e8f0;color:#64748b;transition:all .2s ease}
+  .step-dot.active{background:#0f172a;color:#fff}
+  .step-dot.done{background:#059669;color:#fff}
+
+  .fade-in{animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  /* Foto del reporte */
+  .photo-drop{
+    border:2px dashed #cbd5e1;border-radius:14px;
+    padding:14px;text-align:center;background:#fff;
+    transition:all .15s ease;cursor:pointer;
+  }
+  .photo-drop:hover,.photo-drop:focus-visible{border-color:#e11d48;background:#fff1f2;outline:none}
+  .photo-drop.dragover{border-color:#e11d48;background:#ffe4e6}
+  .photo-preview{
+    position:relative;border-radius:12px;overflow:hidden;
+    border:1px solid #e2e8f0;background:#0f172a;
+    aspect-ratio:16/10;
+  }
+  .photo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-preview .remove{
+    position:absolute;top:6px;right:6px;
+    width:26px;height:26px;border-radius:9999px;
+    background:rgba(15,23,42,.75);color:#fff;border:0;cursor:pointer;
+    font-size:12px;display:flex;align-items:center;justify-content:center;
+    transition:background .15s ease;
+  }
+  .photo-preview .remove:hover{background:#e11d48}
+  .photo-preview .zoom{
+    position:absolute;bottom:6px;right:6px;
+    background:rgba(15,23,42,.75);color:#fff;border:0;cursor:pointer;
+    padding:3px 8px;border-radius:8px;font-size:10px;font-weight:700;
+  }
+
+  /* Lightbox */
+  #lightbox{
+    position:fixed;inset:0;background:rgba(15,23,42,.92);
+    z-index:2000;display:none;align-items:center;justify-content:center;
+    padding:16px;cursor:zoom-out;
+  }
+  #lightbox.open{display:flex}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #lightbox .close{
+    position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:9999px;
+    background:rgba(255,255,255,.15);color:#fff;border:0;font-size:20px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  /* Toast action */
+  #toast-action:not(.hidden){display:inline}
+
+  /* Photo pills en tarjetas */
+  .photo-chip{
+    display:inline-flex;align-items:center;gap:4px;
+    padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:700;
+    background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;
+  }
+</style>
+</head>
+
+<body class="min-h-screen">
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1200] hidden items-center gap-2.5 rounded-2xl bg-slate-900/95 text-white px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl border border-slate-700 backdrop-blur" role="status" aria-live="polite">
+  <span id="toast-icon">✅</span>
+  <span id="toast-text">Listo</span>
+  <button id="toast-action" class="hidden ml-2 underline font-bold text-amber-300"></button>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+  <button class="close" data-action="close-lightbox" aria-label="Cerrar">✕</button>
+  <img id="lightbox-img" alt="Foto ampliada" />
+</div>
+
+<!-- HEADER -->
+<header class="h-16 bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-2 sticky top-0 z-50 shadow-xs">
+  <button data-nav="home" class="flex items-center gap-2.5 min-w-0 cursor-pointer text-left">
+    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-costa-800 via-costa-600 to-manglar-600 text-white flex items-center justify-center font-display font-extrabold text-base shrink-0">VA</div>
+    <div class="truncate">
+      <div class="flex items-center gap-2">
+        <h1 class="font-display font-extrabold text-slate-900 text-base sm:text-lg tracking-tight truncate">Vecino Activo</h1>
+        <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-costa-50 text-costa-800 border border-costa-200/70">Brión · Edo. Miranda</span>
+      </div>
+      <p class="text-[11px] text-slate-500 hidden sm:block truncate">Reporta fallas con foto y apoya a los emprendedores locales</p>
+    </div>
+  </button>
+
+  <div class="hidden lg:flex items-center gap-4 text-xs bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200">
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+      <span class="text-slate-500">Fallas activas:</span>
+      <strong id="hdr-active-reports" class="text-slate-900 font-bold">0</strong>
+    </div>
+    <span class="text-slate-300">|</span>
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+      <span class="text-slate-500">Resueltas:</span>
+      <strong id="hdr-resolved-reports" class="text-slate-900 font-bold">0</strong>
+    </div>
+    <span class="text-slate-300">|</span>
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-manglar-600"></span>
+      <span class="text-slate-500">Emprendedores:</span>
+      <strong id="hdr-entrepreneurs" class="text-slate-900 font-bold">0</strong>
+    </div>
+  </div>
+
+  <nav class="flex items-center gap-1.5 shrink-0">
+    <button data-nav="explore" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs transition cursor-pointer">
+      🗺️ <span class="hidden md:inline">Explorar</span>
+    </button>
+    <button data-nav="report" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer">
+      📍 <span class="hidden sm:inline">Reportar falla</span><span class="sm:hidden">Reportar</span>
+    </button>
+  </nav>
+</header>
+
+<main class="max-w-7xl mx-auto px-3 sm:px-5 py-5 sm:py-7">
+
+  <!-- ===================================================== -->
+  <!-- VISTA 1: HUB DE INICIO                                 -->
+  <!-- ===================================================== -->
+  <section id="view-home" class="view active fade-in">
+    <div class="mb-6 sm:mb-8">
+      <h2 class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 tracking-tight">¿Qué necesitas hacer hoy?</h2>
+      <p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
+        <strong>Vecino Activo</strong> conecta a los vecinos de Brión con los servicios del municipio y con los emprendedores locales. Elige un flujo para comenzar.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mb-7">
+      <button data-nav="report" class="group text-left rounded-3xl border-2 border-rose-200 bg-white p-5 sm:p-7 hover:border-rose-400 hover:shadow-xl transition-all cursor-pointer">
+        <div class="flex items-start gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition">📍</div>
+          <div class="flex-1 min-w-0">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Flujo ciudadano</span>
+            <h3 class="text-lg sm:text-xl font-display font-extrabold text-slate-900 mt-0.5">Reportar una falla</h3>
+            <p class="text-sm text-slate-600 mt-1.5">Agua, electricidad, vialidad, aseo, alumbrado o transporte. Marca el punto en el mapa, describe el problema y adjunta una foto.</p>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span id="home-active-reports">0 fallas activas</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 group-hover:bg-rose-700 text-white font-bold text-xs sm:text-sm transition">Comenzar →</span>
+        </div>
+      </button>
+
+      <button data-nav="business" class="group text-left rounded-3xl border-2 border-emerald-200 bg-white p-5 sm:p-7 hover:border-emerald-400 hover:shadow-xl transition-all cursor-pointer">
+        <div class="flex items-start gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-manglar-700 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition">🛍️</div>
+          <div class="flex-1 min-w-0">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-manglar-700">Flujo emprendedor</span>
+            <h3 class="text-lg sm:text-xl font-display font-extrabold text-slate-900 mt-0.5">Registrar mi negocio</h3>
+            <p class="text-sm text-slate-600 mt-1.5">Ubica tu emprendimiento en el mapa de Brión y aparece en el directorio local con tu WhatsApp y productos.</p>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-manglar-600"></span>
+            <span id="home-entrepreneurs">0 emprendedores</span>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-manglar-700 group-hover:bg-manglar-600 text-white font-bold text-xs sm:text-sm transition">Comenzar →</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+      <div class="rounded-3xl border border-slate-200 bg-white overflow-hidden">
+        <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-slate-100">
+          <h3 class="font-display font-bold text-slate-900 text-sm">Últimas fallas reportadas</h3>
+          <button data-nav="explore" data-tab="explorar" class="text-[11px] font-bold text-costa-700 hover:underline cursor-pointer">Ver todas →</button>
+        </div>
+        <div id="home-recent-reports" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <div class="rounded-3xl border border-slate-200 bg-white overflow-hidden">
+        <div class="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-slate-100">
+          <h3 class="font-display font-bold text-slate-900 text-sm">Emprendedores recientes</h3>
+          <button data-nav="explore" data-tab="emprendedores" class="text-[11px] font-bold text-costa-700 hover:underline cursor-pointer">Ver todos →</button>
+        </div>
+        <div id="home-recent-emps" class="divide-y divide-slate-100"></div>
+      </div>
+    </div>
+
+    <p class="text-[11px] text-slate-400 text-center mt-6">
+      Vecino Activo es una plataforma ciudadana colaborativa. La información no sustituye los canales oficiales de la alcaldía.
+    </p>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- VISTA 2: REPORTAR FALLA                                -->
+  <!-- ===================================================== -->
+  <section id="view-report" class="view fade-in">
+    <div class="mb-4 flex items-center justify-between gap-3 flex-wrap">
+      <div>
+        <button data-nav="home" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">← Volver al inicio</button>
+        <h2 class="text-xl sm:text-2xl font-display font-extrabold text-slate-900 tracking-tight mt-1">Reportar una falla</h2>
+        <p class="text-sm text-slate-600">Marca el punto en el mapa, describe el problema y adjunta una foto.</p>
+      </div>
+      <div class="step-indicator">
+        <div class="step-dot active" data-step="1">1</div>
+        <div class="text-[11px] font-semibold text-slate-500">Ubicar</div>
+        <div class="w-6 h-px bg-slate-300"></div>
+        <div class="step-dot" data-step="2">2</div>
+        <div class="text-[11px] font-semibold text-slate-500">Detalles</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4 sm:gap-5">
+
+      <!-- MAPA -->
+      <div class="order-1 lg:order-2 rounded-3xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-700">📍 Ubica el punto</span>
+            <span id="report-pick-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Sin marcar</span>
+          </div>
+          <button id="btn-report-geolocate" type="button" class="text-[11px] font-bold text-costa-700 hover:underline cursor-pointer">🎯 Usar mi ubicación</button>
+        </div>
+
+        <div id="map-report" class="map-shell is-medium">
+          <div class="absolute top-2.5 left-2.5 right-2.5 z-[80] flex flex-wrap gap-1.5 pointer-events-none">
+            <div class="pointer-events-auto inline-flex items-center bg-white/95 backdrop-blur p-1 rounded-xl shadow-md border border-slate-200/90 gap-1">
+              <button type="button" data-layer="all" class="layer-btn-report px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer">Todos</button>
+              <button type="button" data-layer="reports" class="layer-btn-report px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">Fallas</button>
+              <button type="button" data-layer="entrepreneurs" class="layer-btn-report px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">Emprend.</button>
+            </div>
+            <div class="pointer-events-auto ml-auto inline-flex items-center bg-white/95 backdrop-blur p-1 rounded-xl shadow-md border border-slate-200/90">
+              <button type="button" data-zoom="in" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 font-bold text-sm">+</button>
+              <button type="button" data-zoom="out" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 font-bold text-sm">−</button>
+              <button type="button" data-zoom="reset" class="w-7 h-7 rounded-md hover:bg-costa-50 text-costa-700 font-bold text-[10px]">1:1</button>
+            </div>
+          </div>
+          <div class="absolute bottom-2.5 left-2.5 z-[80] bg-slate-900/90 text-slate-100 px-2.5 py-1 rounded-lg text-[10px] font-mono shadow-md pointer-events-none">
+            <span class="cursor-coords">10.4806° N, -66.1030° W</span>
+          </div>
+          <div class="map-world-container" data-map="report"></div>
+        </div>
+
+        <div id="report-draft-info" class="mt-3 hidden rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[11px] text-slate-500 font-medium">Punto seleccionado</p>
+            <p id="report-draft-coords" class="text-xs font-mono font-bold text-slate-800 truncate">—</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="report-draft-sector" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">Higuerote Centro</span>
+            <button type="button" data-action="clear-report-pin" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline cursor-pointer">Quitar</button>
+          </div>
+        </div>
+        <p id="report-pick-help" class="mt-2.5 text-[11px] text-slate-500 px-1">Toca el mapa para marcar la falla. Puedes arrastrar el pin para afinar.</p>
+      </div>
+
+      <!-- FORM -->
+      <div class="order-2 lg:order-1 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+        <form id="form-report" novalidate class="space-y-3.5">
+          <div>
+            <label for="rep-cat" class="block text-xs font-bold text-slate-700 mb-1">Categoría del servicio *</label>
+            <select id="rep-cat" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-none">
+              <option value="Agua">💧 Agua</option>
+              <option value="Electricidad">⚡ Electricidad</option>
+              <option value="Aseo Urbano">🚛 Aseo Urbano</option>
+              <option value="Vialidad">🛣️ Vialidad</option>
+              <option value="Alumbrado Público">💡 Alumbrado Público</option>
+              <option value="Transporte">🚌 Transporte</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="rep-titulo" class="block text-xs font-bold text-slate-700 mb-1">Título breve *</label>
+            <input id="rep-titulo" type="text" required maxlength="80" placeholder="Ej. Poste sin luz en la esquina" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="rep-sector" class="block text-xs font-bold text-slate-700 mb-1">Sector *</label>
+              <select id="rep-sector" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                <option value="Higuerote Centro">Higuerote Centro</option>
+                <option value="Tacarigua">Tacarigua</option>
+                <option value="Curiepe">Curiepe</option>
+                <option value="Carenero">Carenero</option>
+                <option value="Chirimena">Chirimena</option>
+                <option value="Sotillo">Sotillo</option>
+                <option value="La Esperanza">La Esperanza</option>
+              </select>
+            </div>
+            <div>
+              <label for="rep-impacto" class="block text-xs font-bold text-slate-700 mb-1">Impacto</label>
+              <select id="rep-impacto" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                <option value="Calle / Vereda">Calle / Vereda</option>
+                <option value="Todo el sector">Todo el sector</option>
+                <option value="Vía principal">Vía principal</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="rep-referencia" class="block text-xs font-bold text-slate-700 mb-1">Punto de referencia *</label>
+            <input id="rep-referencia" type="text" required maxlength="120" placeholder="Ej. Frente a la panadería, cerca de la plaza" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label for="rep-desc" class="block text-xs font-bold text-slate-700 mb-1">Descripción adicional</label>
+            <textarea id="rep-desc" rows="2" maxlength="300" placeholder="Detalles útiles para los vecinos y la cuadrilla..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none"></textarea>
+          </div>
+
+          <!-- FOTO DEL PROBLEMA -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">Foto del problema <span class="text-slate-400 font-normal">(opcional, recomendado)</span></label>
+              <span id="photo-counter" class="text-[10px] text-slate-400 font-mono">0/1</span>
+            </div>
+
+            <!-- Zona vacía -->
+            <div id="photo-empty">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btn-photo-camera" class="photo-drop flex flex-col items-center gap-1.5 py-4">
+                  <span class="text-2xl">📷</span>
+                  <span class="text-xs font-bold text-slate-800">Tomar foto</span>
+                  <span class="text-[10px] text-slate-500">Usar cámara</span>
+                </button>
+                <button type="button" id="btn-photo-upload" class="photo-drop flex flex-col items-center gap-1.5 py-4">
+                  <span class="text-2xl">🖼️</span>
+                  <span class="text-xs font-bold text-slate-800">Subir foto</span>
+                  <span class="text-[10px] text-slate-500">Desde galería</span>
+                </button>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1.5 text-center">JPG, PNG o WebP · máx. 8 MB · se comprime automáticamente</p>
+            </div>
+
+            <!-- Zona con preview -->
+            <div id="photo-preview-wrap" class="hidden">
+              <div class="photo-preview">
+                <img id="photo-preview-img" alt="Foto del problema" />
+                <button type="button" class="remove" data-action="remove-photo" aria-label="Eliminar foto">✕</button>
+                <button type="button" class="zoom" data-action="zoom-photo">🔍 Ampliar</button>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-1.5 text-center">Foto lista. Se adjuntará al reporte.</p>
+            </div>
+
+            <input id="photo-input-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+            <input id="photo-input-upload" type="file" accept="image/*" class="hidden" />
+          </div>
+
+          <div class="pt-1.5 flex items-center gap-2">
+            <button type="button" data-nav="home" class="w-1/3 py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer">Cancelar</button>
+            <button type="submit" class="w-2/3 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-xs cursor-pointer">Publicar aviso</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- VISTA 3: REGISTRAR EMPRENDEDOR                          -->
+  <!-- ===================================================== -->
+  <section id="view-business" class="view fade-in">
+    <div class="mb-4 flex items-center justify-between gap-3 flex-wrap">
+      <div>
+        <button data-nav="home" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">← Volver al inicio</button>
+        <h2 class="text-xl sm:text-2xl font-display font-extrabold text-slate-900 tracking-tight mt-1">Registrar mi emprendimiento</h2>
+        <p class="text-sm text-slate-600">Ubica tu negocio en el mapa y aparece en el directorio local.</p>
+      </div>
+      <div class="step-indicator">
+        <div class="step-dot active" data-step="1">1</div>
+        <div class="text-[11px] font-semibold text-slate-500">Ubicar</div>
+        <div class="w-6 h-px bg-slate-300"></div>
+        <div class="step-dot" data-step="2">2</div>
+        <div class="text-[11px] font-semibold text-slate-500">Datos</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4 sm:gap-5">
+
+      <div class="order-1 lg:order-2 rounded-3xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-700">📍 Ubica tu negocio</span>
+            <span id="biz-pick-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Sin marcar</span>
+          </div>
+          <button id="btn-biz-geolocate" type="button" class="text-[11px] font-bold text-costa-700 hover:underline cursor-pointer">🎯 Usar mi ubicación</button>
+        </div>
+
+        <div id="map-business" class="map-shell is-medium">
+          <div class="absolute top-2.5 left-2.5 right-2.5 z-[80] flex flex-wrap gap-1.5 pointer-events-none">
+            <div class="pointer-events-auto inline-flex items-center bg-white/95 backdrop-blur p-1 rounded-xl shadow-md border border-slate-200/90 gap-1">
+              <button type="button" data-layer="all" class="layer-btn-biz px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer">Todos</button>
+              <button type="button" data-layer="reports" class="layer-btn-biz px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">Fallas</button>
+              <button type="button" data-layer="entrepreneurs" class="layer-btn-biz px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer">Emprend.</button>
+            </div>
+            <div class="pointer-events-auto ml-auto inline-flex items-center bg-white/95 backdrop-blur p-1 rounded-xl shadow-md border border-slate-200/90">
+              <button type="button" data-zoom="in" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 font-bold text-sm">+</button>
+              <button type="button" data-zoom="out" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 font-bold text-sm">−</button>
+              <button type="button" data-zoom="reset" class="w-7 h-7 rounded-md hover:bg-costa-50 text-costa-700 font-bold text-[10px]">1:1</button>
+            </div>
+          </div>
+          <div class="absolute bottom-2.5 left-2.5 z-[80] bg-slate-900/90 text-slate-100 px-2.5 py-1 rounded-lg text-[10px] font-mono shadow-md pointer-events-none">
+            <span class="cursor-coords">10.4806° N, -66.1030° W</span>
+          </div>
+          <div class="map-world-container" data-map="business"></div>
+        </div>
+
+        <div id="biz-draft-info" class="mt-3 hidden rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[11px] text-slate-500 font-medium">Punto seleccionado</p>
+            <p id="biz-draft-coords" class="text-xs font-mono font-bold text-slate-800 truncate">—</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="biz-draft-sector" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Higuerote Centro</span>
+            <button type="button" data-action="clear-biz-pin" class="text-[11px] font-semibold text-slate-500 hover:text-manglar-700 underline cursor-pointer">Quitar</button>
+          </div>
+        </div>
+        <p id="biz-pick-help" class="mt-2.5 text-[11px] text-slate-500 px-1">Toca el mapa para ubicar tu negocio. Puedes arrastrar el pin para ajustar.</p>
+      </div>
+
+      <div class="order-2 lg:order-1 rounded-3xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+        <form id="form-business" novalidate class="space-y-3.5">
+          <div>
+            <label for="biz-nombre" class="block text-xs font-bold text-slate-700 mb-1">Nombre del emprendimiento *</label>
+            <input id="biz-nombre" type="text" required maxlength="60" placeholder="Ej. Delicias Costeñas" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-manglar-600 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="biz-rubro" class="block text-xs font-bold text-slate-700 mb-1">Rubro *</label>
+              <select id="biz-rubro" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium focus:ring-2 focus:ring-manglar-600 focus:outline-none">
+                <option value="Comida y Bebidas">🍽️ Comida y Bebidas</option>
+                <option value="Repuestos/Talleres">🔧 Repuestos/Talleres</option>
+                <option value="Servicios Técnicos">❄️ Servicios Técnicos</option>
+                <option value="Hogar/Ferretería">🏠 Hogar/Ferretería</option>
+                <option value="Salud">🩺 Salud</option>
+              </select>
+            </div>
+            <div>
+              <label for="biz-sector" class="block text-xs font-bold text-slate-700 mb-1">Sector *</label>
+              <select id="biz-sector" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium focus:ring-2 focus:ring-manglar-600 focus:outline-none">
+                <option value="Higuerote Centro">Higuerote Centro</option>
+                <option value="Tacarigua">Tacarigua</option>
+                <option value="Curiepe">Curiepe</option>
+                <option value="Carenero">Carenero</option>
+                <option value="Chirimena">Chirimena</option>
+                <option value="Sotillo">Sotillo</option>
+                <option value="La Esperanza">La Esperanza</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="biz-wa" class="block text-xs font-bold text-slate-700 mb-1">WhatsApp *</label>
+              <input id="biz-wa" type="tel" required inputmode="tel" placeholder="+58 412-1234567" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-manglar-600 focus:outline-none" />
+            </div>
+            <div>
+              <label for="biz-estado" class="block text-xs font-bold text-slate-700 mb-1">Disponibilidad</label>
+              <select id="biz-estado" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium focus:ring-2 focus:ring-manglar-600 focus:outline-none">
+                <option value="Abierto hoy">Abierto hoy</option>
+                <option value="Con delivery">Con delivery</option>
+                <option value="Planta activa">Planta activa</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="biz-prod" class="block text-xs font-bold text-slate-700 mb-1">Producto / Servicio *</label>
+              <input id="biz-prod" type="text" required maxlength="80" placeholder="Ej. Botellón agua 20L" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-manglar-600 focus:outline-none" />
+            </div>
+            <div>
+              <label for="biz-precio" class="block text-xs font-bold text-slate-700 mb-1">Precio ref. *</label>
+              <input id="biz-precio" type="text" required maxlength="20" placeholder="Ref. $1.50" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-manglar-600 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label for="biz-desc" class="block text-xs font-bold text-slate-700 mb-1">Descripción breve *</label>
+            <textarea id="biz-desc" rows="2" required maxlength="200" placeholder="Horario y servicios que ofreces..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-manglar-600 focus:outline-none"></textarea>
+          </div>
+
+          <div class="pt-1.5 flex items-center gap-2">
+            <button type="button" data-nav="home" class="w-1/3 py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer">Cancelar</button>
+            <button type="submit" class="w-2/3 py-2.5 px-4 rounded-xl bg-manglar-700 hover:bg-manglar-600 text-white font-bold text-sm shadow-xs cursor-pointer">Guardar emprendimiento</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- VISTA 4: EXPLORAR                                      -->
+  <!-- ===================================================== -->
+  <section id="view-explore" class="view fade-in">
+    <div class="mb-4 flex items-center justify-between gap-3 flex-wrap">
+      <div>
+        <button data-nav="home" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">← Volver al inicio</button>
+        <h2 class="text-xl sm:text-2xl font-display font-extrabold text-slate-900 tracking-tight mt-1">Explorar Brión</h2>
+        <p class="text-sm text-slate-600">Mapa completo de fallas y emprendedores, con filtros y directorio.</p>
+      </div>
+      <div class="flex gap-2">
+        <button data-nav="report" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer">📍 Reportar</button>
+        <button data-nav="business" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-manglar-700 hover:bg-manglar-600 text-white font-bold text-xs cursor-pointer">🛍️ Registrarme</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 sm:gap-5">
+      <div class="rounded-3xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+            <button type="button" data-layer="all" class="layer-btn-explore px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white transition cursor-pointer">Todos</button>
+            <button type="button" data-layer="reports" class="layer-btn-explore px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white transition cursor-pointer flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Fallas</button>
+            <button type="button" data-layer="entrepreneurs" class="layer-btn-explore px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:bg-white transition cursor-pointer flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-manglar-600"></span>Emprend.</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="explore-zone" class="bg-white text-xs font-bold text-slate-900 px-2.5 py-1.5 rounded-xl border border-slate-200 focus:outline-none cursor-pointer">
+              <option value="Todo Brión">Todo Brión</option>
+              <option value="Higuerote Centro">Higuerote Centro</option>
+              <option value="Tacarigua">Tacarigua de Brión</option>
+              <option value="Curiepe">Curiepe</option>
+              <option value="Carenero">Carenero</option>
+              <option value="Chirimena">Chirimena</option>
+              <option value="Sotillo">Sotillo</option>
+              <option value="La Esperanza">La Esperanza</option>
+            </select>
+            <div class="inline-flex items-center bg-white p-1 rounded-xl border border-slate-200">
+              <button type="button" data-zoom="in" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 font-bold text-sm">+</button>
+              <button type="button" data-zoom="out" class="w-7 h-7 rounded-md hover:bg-slate-100 text-slate-800 font-bold text-sm">−</button>
+              <button type="button" data-zoom="reset" class="w-7 h-7 rounded-md hover:bg-costa-50 text-costa-700 font-bold text-[10px]">1:1</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="map-explore" class="map-shell is-large">
+          <div class="absolute bottom-2.5 left-2.5 z-[80] bg-slate-900/90 text-slate-100 px-2.5 py-1 rounded-lg text-[10px] font-mono shadow-md pointer-events-none">
+            <span class="cursor-coords">10.4806° N, -66.1030° W</span>
+          </div>
+          <div class="map-world-container" data-map="explore"></div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-3 px-1 text-[11px] font-medium text-slate-700">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Reportado</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>En revisión</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>En proceso</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Resuelto</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-teal-700 ring-2 ring-amber-300"></span>Emprendedor</span>
+        </div>
+      </div>
+
+      <div class="rounded-3xl border border-slate-200 bg-white overflow-hidden flex flex-col" style="max-height:calc(100vh - 160px)">
+        <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50 p-1.5 gap-1 shrink-0">
+          <button data-tab="explorar" class="explore-tab-btn py-2 px-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs border border-slate-200 transition cursor-pointer">🧭 Fallas</button>
+          <button data-tab="emprendedores" class="explore-tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">🛍️ Emprend.</button>
+          <button data-tab="gestion" class="explore-tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">⚙️ Gestión</button>
+        </div>
+
+        <div id="explore-panel-explorar" class="flex-1 flex flex-col min-h-0">
+          <div class="p-3 border-b border-slate-100 space-y-2 shrink-0 bg-white">
+            <div class="relative">
+              <input id="explore-search" type="search" placeholder="Buscar falla, calle o sector..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-costa-600 focus:outline-none" />
+              <span class="absolute left-2.5 top-1.5 text-slate-400 text-xs">🔍</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="explore-cat" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none">
+                <option value="Todas">Todas las fallas</option>
+                <option value="Agua">💧 Agua</option>
+                <option value="Electricidad">⚡ Electricidad</option>
+                <option value="Aseo Urbano">🚛 Aseo Urbano</option>
+                <option value="Vialidad">🛣️ Vialidad</option>
+                <option value="Alumbrado Público">💡 Alumbrado Público</option>
+                <option value="Transporte">🚌 Transporte</option>
+              </select>
+              <select id="explore-status" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none">
+                <option value="Todos">Todos los estados</option>
+                <option value="Reportado">Reportado</option>
+                <option value="En revisión">En revisión</option>
+                <option value="En proceso">En proceso</option>
+                <option value="Resuelto">Resuelto</option>
+              </select>
+            </div>
+          </div>
+          <div id="explore-reports-list" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-2.5"></div>
+        </div>
+
+        <div id="explore-panel-emprendedores" class="hidden flex-1 flex-col min-h-0">
+          <div class="p-3 border-b border-slate-100 shrink-0 bg-white">
+            <select id="explore-rubro" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none">
+              <option value="Todos">Todos los rubros</option>
+              <option value="Comida y Bebidas">🍽️ Comida y Bebidas</option>
+              <option value="Repuestos/Talleres">🔧 Repuestos/Talleres</option>
+              <option value="Servicios Técnicos">❄️ Servicios Técnicos</option>
+              <option value="Hogar/Ferretería">🏠 Hogar/Ferretería</option>
+              <option value="Salud">🩺 Salud</option>
+            </select>
+          </div>
+          <div id="explore-emps-list" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-2.5"></div>
+        </div>
+
+        <div id="explore-panel-gestion" class="hidden flex-1 flex-col min-h-0">
+          <div class="p-3 border-b border-slate-100 bg-amber-50/70 shrink-0">
+            <p class="text-xs font-bold text-amber-900">Panel de gestión</p>
+            <p class="text-[11px] text-amber-800 mt-0.5">Cambia el estado de los reportes; el color del pin se actualiza al instante.</p>
+          </div>
+          <div id="explore-admin-list" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===================================================== -->
+<!-- SVG DEL MAPA (plantilla)                                -->
+<!-- ===================================================== -->
+<template id="tpl-map-svg">
+  <svg viewBox="0 0 1200 900" width="1200" height="900" xmlns="http://www.w3.org/2000/svg" class="block w-full h-full" role="img" aria-label="Mapa vectorial del Municipio Brión">
+    <defs>
+      <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd"/><stop offset="55%" stop-color="#93c5fd"/><stop offset="100%" stop-color="#7dd3fc"/></linearGradient>
+      <linearGradient id="landGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="55%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#ecfdf5"/></linearGradient>
+      <linearGradient id="forestGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dcfce7"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient>
+      <pattern id="coordGrid" width="120" height="90" patternUnits="userSpaceOnUse"><path d="M 120 0 L 0 0 0 90" fill="none" stroke="#94a3b8" stroke-width="0.6" stroke-dasharray="4 4" opacity="0.35"/></pattern>
+      <filter id="landShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="4" dy="6" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.12"/></filter>
+    </defs>
+    <rect x="0" y="0" width="1200" height="900" fill="url(#seaGrad)"/>
+    <g stroke="#38bdf8" stroke-width="1.5" fill="none" opacity="0.35">
+      <path d="M 520 110 Q 560 98 600 110 T 680 110"/>
+      <path d="M 760 220 Q 800 208 840 220 T 920 220"/>
+      <path d="M 880 420 Q 920 408 960 420 T 1040 420"/>
+      <path d="M 920 620 Q 960 608 1000 620 T 1080 620"/>
+    </g>
+    <path d="M 0 0 L 390 0 C 425 45, 445 95, 415 145 C 395 180, 445 215, 495 245 C 535 270, 565 305, 555 345 C 545 385, 595 415, 645 450 C 685 478, 705 510, 695 550 C 685 595, 725 635, 755 685 C 785 735, 795 810, 810 900 L 0 900 Z" fill="url(#landGrad)" stroke="#38bdf8" stroke-width="4" filter="url(#landShadow)"/>
+    <path d="M 390 0 C 425 45, 445 95, 415 145 C 395 180, 445 215, 495 245 C 535 270, 565 305, 555 345 C 545 385, 595 415, 645 450 C 685 478, 705 510, 695 550 C 685 595, 725 635, 755 685 C 785 735, 795 810, 810 900" fill="none" stroke="#fef3c7" stroke-width="8" opacity="0.9"/>
+    <path d="M 390 0 C 425 45, 445 95, 415 145 C 395 180, 445 215, 495 245 C 535 270, 565 305, 555 345 C 545 385, 595 415, 645 450 C 685 478, 705 510, 695 550 C 685 595, 725 635, 755 685 C 785 735, 795 810, 810 900" fill="none" stroke="#e0f2fe" stroke-width="2" opacity="0.8" stroke-dasharray="2 6"/>
+    <ellipse cx="525" cy="340" rx="58" ry="42" fill="url(#forestGrad)" opacity="0.75"/>
+    <ellipse cx="790" cy="410" rx="85" ry="62" fill="url(#forestGrad)" opacity="0.65"/>
+    <ellipse cx="260" cy="360" rx="135" ry="95" fill="url(#forestGrad)" opacity="0.55"/>
+    <ellipse cx="320" cy="700" rx="150" ry="110" fill="url(#forestGrad)" opacity="0.55"/>
+    <path d="M 520 315 C 555 320, 575 350, 560 385 C 545 410, 515 395, 510 365 Z" fill="#bae6fd" stroke="#7dd3fc" stroke-width="2"/>
+    <rect x="0" y="0" width="1200" height="900" fill="url(#coordGrid)" pointer-events="none"/>
+    <path d="M 80 390 C 210 380, 340 410, 470 430 C 540 440, 600 450, 645 450" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <text x="275" y="395" fill="#0369a1" font-size="11" font-weight="700" letter-spacing="0.5">Río Curiepe</text>
+    <path d="M 60 720 C 230 715, 420 735, 610 755 C 685 762, 735 765, 780 765" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <text x="290" y="712" fill="#0369a1" font-size="11" font-weight="700" letter-spacing="0.5">Río Capaya</text>
+    <g fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1" opacity="0.85">
+      <rect x="570" y="455" width="26" height="18" rx="3"/><rect x="602" y="455" width="28" height="18" rx="3"/><rect x="636" y="458" width="24" height="20" rx="3"/>
+      <rect x="570" y="480" width="26" height="22" rx="3"/><rect x="602" y="480" width="28" height="22" rx="3"/><rect x="636" y="484" width="26" height="20" rx="3"/>
+      <rect x="585" y="508" width="32" height="18" rx="3"/><rect x="623" y="510" width="28" height="18" rx="3"/>
+      <rect x="445" y="410" width="24" height="16" rx="3"/><rect x="475" y="410" width="24" height="16" rx="3"/>
+      <rect x="445" y="432" width="24" height="18" rx="3"/><rect x="475" y="432" width="24" height="18" rx="3"/>
+      <rect x="595" y="725" width="26" height="18" rx="3"/><rect x="627" y="725" width="26" height="18" rx="3"/>
+      <rect x="595" y="749" width="26" height="18" rx="3"/><rect x="627" y="749" width="26" height="18" rx="3"/>
+      <rect x="488" y="295" width="24" height="16" rx="3"/><rect x="355" y="105" width="24" height="16" rx="3"/>
+    </g>
+    <g fill="none" stroke="#94a3b8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 370 112 C 415 175, 460 245, 505 305 C 545 360, 585 420, 620 482"/>
+      <path d="M 620 482 C 610 565, 615 655, 625 745 C 630 805, 620 855, 605 900"/>
+      <path d="M 0 440 C 165 435, 325 430, 472 428 C 530 428, 575 455, 620 482"/>
+      <path d="M 620 482 C 655 505, 680 520, 702 535"/>
+    </g>
+    <g fill="none" stroke="#fef08a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 370 112 C 415 175, 460 245, 505 305 C 545 360, 585 420, 620 482"/>
+      <path d="M 620 482 C 610 565, 615 655, 625 745 C 630 805, 620 855, 605 900"/>
+      <path d="M 0 440 C 165 435, 325 430, 472 428 C 530 428, 575 455, 620 482"/>
+      <path d="M 620 482 C 655 505, 680 520, 702 535"/>
+    </g>
+    <g font-size="10" font-weight="700" fill="#475569">
+      <text x="418" y="218" transform="rotate(52 418 218)">Vía Chirimena - Carenero</text>
+      <text x="582" y="618" transform="rotate(86 582 618)">Av. Principal / Vía Tacarigua</text>
+      <text x="210" y="422">Carretera Curiepe - Higuerote</text>
+    </g>
+    <g font-family="Plus Jakarta Sans, Inter, sans-serif">
+      <text x="860" y="170" fill="#0369a1" font-size="22" font-weight="800" letter-spacing="3" opacity="0.45">MAR CARIBE</text>
+      <text x="865" y="192" fill="#0284c7" font-size="12" font-weight="600" letter-spacing="1.5" opacity="0.55">COSTA DE BARLOVENTO</text>
+      <g class="sector-hotspot cursor-pointer" data-sector="Chirimena" transform="translate(365, 112)" tabindex="0" role="button" aria-label="Chirimena">
+        <circle r="7" fill="#0284c7" stroke="#fff" stroke-width="2.5"/><rect x="-54" y="-32" width="108" height="22" rx="11" fill="#0f172a" opacity="0.88"/><text x="0" y="-17" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Chirimena</text>
+      </g>
+      <g class="sector-hotspot cursor-pointer" data-sector="Carenero" transform="translate(502, 305)" tabindex="0" role="button" aria-label="Carenero">
+        <circle r="7" fill="#0284c7" stroke="#fff" stroke-width="2.5"/><rect x="12" y="-12" width="88" height="22" rx="11" fill="#0f172a" opacity="0.88"/><text x="56" y="3" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Carenero</text>
+      </g>
+      <g class="sector-hotspot cursor-pointer" data-sector="Curiepe" transform="translate(472, 428)" tabindex="0" role="button" aria-label="Curiepe">
+        <circle r="8" fill="#059669" stroke="#fff" stroke-width="2.5"/><rect x="-46" y="-34" width="92" height="23" rx="11.5" fill="#065f46" opacity="0.92"/><text x="0" y="-18" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">Curiepe</text>
+      </g>
+      <g class="sector-hotspot cursor-pointer" data-sector="Higuerote Centro" transform="translate(620, 482)" tabindex="0" role="button" aria-label="Higuerote Centro">
+        <circle r="10" fill="#0369a1" stroke="#fff" stroke-width="3"/><rect x="-68" y="-40" width="136" height="26" rx="13" fill="#0c4a6e"/><text x="0" y="-23" text-anchor="middle" fill="#fff" font-size="12" font-weight="800">★ Higuerote Centro</text>
+      </g>
+      <g class="sector-hotspot cursor-pointer" data-sector="La Esperanza" transform="translate(702, 535)" tabindex="0" role="button" aria-label="La Esperanza">
+        <circle r="7" fill="#0284c7" stroke="#fff" stroke-width="2.5"/><rect x="12" y="-11" width="106" height="22" rx="11" fill="#0f172a" opacity="0.88"/><text x="65" y="3" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">La Esperanza</text>
+      </g>
+      <g class="sector-hotspot cursor-pointer" data-sector="Sotillo" transform="translate(612, 615)" tabindex="0" role="button" aria-label="Sotillo">
+        <circle r="7" fill="#0284c7" stroke="#fff" stroke-width="2.5"/><rect x="-86" y="-11" width="74" height="22" rx="11" fill="#0f172a" opacity="0.88"/><text x="-49" y="3" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Sotillo</text>
+      </g>
+      <g class="sector-hotspot cursor-pointer" data-sector="Tacarigua" transform="translate(625, 745)" tabindex="0" role="button" aria-label="Tacarigua de Brión">
+        <circle r="8.5" fill="#059669" stroke="#fff" stroke-width="2.5"/><rect x="12" y="-12" width="134" height="24" rx="12" fill="#065f46" opacity="0.92"/><text x="79" y="4" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">Tacarigua de Brión</text>
+      </g>
+    </g>
+    <g transform="translate(1135, 75)">
+      <circle r="24" fill="#fff" fill-opacity="0.9" stroke="#cbd5e1" stroke-width="1.5"/>
+      <polygon points="0,-16 5,0 0,-4 -5,0" fill="#dc2626"/>
+      <polygon points="0,16 5,0 0,4 -5,0" fill="#64748b"/>
+      <text x="0" y="-18" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">N</text>
+    </g>
+    <g transform="translate(30, 860)">
+      <rect x="0" y="0" width="80" height="6" fill="#0f172a" opacity="0.7"/>
+      <rect x="80" y="0" width="80" height="6" fill="#fff" stroke="#0f172a" stroke-width="0.8"/>
+      <text x="0" y="-6" font-size="10" font-weight="700" fill="#0f172a">0</text>
+      <text x="150" y="-6" font-size="10" font-weight="700" fill="#0f172a">2 km</text>
+    </g>
+  </svg>
+</template>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- CONFIG ---------- */
+  const GEO_BOUNDS = { minLat:10.4, maxLat:10.63, minLng:-66.23, maxLng:-66.0, width:1200, height:900 };
+  const SECTORS = {
+    'Todo Brión':      { x:560, y:470, scale:0.92 },
+    'Chirimena':       { x:365, y:112, scale:1.55 },
+    'Carenero':        { x:502, y:305, scale:1.55 },
+    'Curiepe':         { x:472, y:428, scale:1.55 },
+    'Higuerote Centro':{ x:620, y:482, scale:1.65 },
+    'La Esperanza':    { x:702, y:535, scale:1.65 },
+    'Sotillo':         { x:612, y:615, scale:1.55 },
+    'Tacarigua':       { x:625, y:745, scale:1.55 },
+  };
+  const LS_KEY = 'vecino-activo-v1';
+  const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+  const MAX_PHOTO_SIDE = 1280;
+
+  const STATUS = ['Reportado','En revisión','En proceso','Resuelto'];
+  const STATUS_STYLE = {
+    'Reportado':   { badge:'bg-rose-100 text-rose-800 border-rose-200', pinBg:'bg-rose-600' },
+    'En revisión': { badge:'bg-amber-100 text-amber-900 border-amber-200', pinBg:'bg-amber-500' },
+    'En proceso':  { badge:'bg-sky-100 text-sky-900 border-sky-200', pinBg:'bg-sky-600' },
+    'Resuelto':    { badge:'bg-emerald-100 text-emerald-800 border-emerald-200', pinBg:'bg-emerald-600' },
+  };
+  const CATEGORY_ICON = {
+    'Agua':'💧','Electricidad':'⚡','Aseo Urbano':'🚛','Vialidad':'🛣️','Alumbrado Público':'💡','Transporte':'🚌',
+    'Comida y Bebidas':'🍽️','Repuestos/Talleres':'🔧','Servicios Técnicos':'❄️','Hogar/Ferretería':'🏠','Salud':'🩺',
+  };
+
+  /* ---------- UTILS ---------- */
+  const $ = (s,r=document)=>r.querySelector(s);
+  const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+  const uid = p => `${p}-${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  const debounce = (fn,ms=150)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+  const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+  const worldToGeo=(x,y)=>({ lng:GEO_BOUNDS.minLng+(x/GEO_BOUNDS.width)*(GEO_BOUNDS.maxLng-GEO_BOUNDS.minLng), lat:GEO_BOUNDS.maxLat-(y/GEO_BOUNDS.height)*(GEO_BOUNDS.maxLat-GEO_BOUNDS.minLat) });
+  const geoToWorld=(lat,lng)=>({ x:((lng-GEO_BOUNDS.minLng)/(GEO_BOUNDS.maxLng-GEO_BOUNDS.minLng))*GEO_BOUNDS.width, y:((GEO_BOUNDS.maxLat-lat)/(GEO_BOUNDS.maxLat-GEO_BOUNDS.minLat))*GEO_BOUNDS.height });
+  const detectNearestSector=(x,y)=>{let best='Higuerote Centro',md=Infinity;for(const[n,p]of Object.entries(SECTORS)){if(n==='Todo Brión')continue;const d=(x-p.x)**2+(y-p.y)**2;if(d<md){md=d;best=n}}return best};
+  const fmtCoord=(lat,lng)=>`${lat.toFixed(5)}° N, ${lng.toFixed(5)}° W`;
+  const waLink=(phone,name,prod='')=>`https://wa.me/${String(phone||'').replace(/\D/g,'')}?text=${encodeURIComponent(prod?`Hola ${name}, vi su negocio en Vecino Activo y me interesa: ${prod}. ¿Tienen disponibilidad?`:`Hola ${name}, los encontré en Vecino Activo y quisiera hacer una consulta.`)}`;
+  const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ---------- TOAST ---------- */
+  let toastT;
+  function showToast(text,icon='✅',action=null){
+    const el=$('#toast'); $('#toast-icon').textContent=icon; $('#toast-text').textContent=text;
+    const btn=$('#toast-action');
+    if(action){btn.textContent=action.label;btn.classList.remove('hidden');btn.onclick=()=>{action.fn();hideToast()}}else{btn.classList.add('hidden');btn.onclick=null}
+    el.classList.remove('hidden');el.classList.add('flex');
+    clearTimeout(toastT);toastT=setTimeout(hideToast,3800);
+  }
+  function hideToast(){const el=$('#toast');el.classList.add('hidden');el.classList.remove('flex')}
+
+  /* ---------- LIGHTBOX ---------- */
+  function openLightbox(src){
+    if(!src) return;
+    $('#lightbox-img').src=src;
+    $('#lightbox').classList.add('open');
+  }
+  function closeLightbox(){ $('#lightbox').classList.remove('open'); $('#lightbox-img').src=''; }
+
+  /* ---------- STORE ---------- */
+  const DEFAULT_DATA = {
+    reports:[
+      {id:'REP-01',categoria:'Alumbrado Público',titulo:'Luminarias apagadas en Av. Andrés Eloy Blanco',referencia:'Tramo frente al terminal y entrada comercial',descripcion:'Cuatro postes sin iluminación nocturna desde hace una semana.',sector:'Higuerote Centro',impacto:'Vía principal',estado:'Reportado',confirmaciones:24,fecha:'Hoy · 07:45 am',x:612,y:472,photo:null},
+      {id:'REP-02',categoria:'Agua',titulo:'Bote de agua en tubería de distribución',referencia:'Calle Principal de Tacarigua, cerca de la plaza',descripcion:'Filtración constante que disminuye la presión.',sector:'Tacarigua',impacto:'Todo el sector',estado:'En proceso',confirmaciones:31,fecha:'Ayer · 04:15 pm',x:622,y:738,photo:null},
+      {id:'REP-03',categoria:'Aseo Urbano',titulo:'Punto de acopio pendiente por recolección',referencia:'Esquina del ambulatorio de Curiepe',descripcion:'Vecinos solicitan paso del camión compactador.',sector:'Curiepe',impacto:'Calle / Vereda',estado:'En revisión',confirmaciones:15,fecha:'Hoy · 09:10 am',x:468,y:422,photo:null},
+      {id:'REP-04',categoria:'Vialidad',titulo:'Bacheo preventivo en acceso costero',referencia:'Vía principal hacia el muelle de Carenero',descripcion:'Hundimiento leve en el asfaltado.',sector:'Carenero',impacto:'Vía principal',estado:'Reportado',confirmaciones:19,fecha:'Hace 2 días',x:498,y:298,photo:null},
+      {id:'REP-05',categoria:'Electricidad',titulo:'Fluctuación de voltaje estabilizada',referencia:'Sector La Esperanza, calle 3',descripcion:'Ajuste de fases realizado en el banco local.',sector:'La Esperanza',impacto:'Calle / Vereda',estado:'Resuelto',confirmaciones:17,fecha:'Hace 3 días',x:696,y:530,photo:null},
+      {id:'REP-06',categoria:'Transporte',titulo:'Demora en frecuencia hacia Chirimena',referencia:'Parada principal entrada de Chirimena',descripcion:'Se solicita refuerzo en horas de la mañana.',sector:'Chirimena',impacto:'Todo el sector',estado:'En revisión',confirmaciones:13,fecha:'Hoy · 10:05 am',x:368,y:118,photo:null},
+    ],
+    entrepreneurs:[
+      {id:'EMP-01',nombre:'Sazón Barloventeña & Empanadas',rubro:'Comida y Bebidas',sector:'Higuerote Centro',estadoOperativo:'Abierto hoy',whatsapp:'584142345678',descripcion:'Empanadas de cazón, pabellón criollo y jugos naturales.',productos:[{nombre:'Combo 3 empanadas + jugo',precio:'Ref. $4.50'},{nombre:'Almuerzo criollo del día',precio:'Ref. $5.00'}],x:642,y:496},
+      {id:'EMP-02',nombre:'MotoRepuestos & Taller Brión',rubro:'Repuestos/Talleres',sector:'Tacarigua',estadoOperativo:'Planta activa',whatsapp:'584129876543',descripcion:'Cauchos, tripas y auxilio vial en la zona.',productos:[{nombre:'Cambio de aceite 20W50',precio:'Ref. $8.00'},{nombre:'Kit de arrastre 150cc',precio:'Ref. $18.00'}],x:602,y:760},
+      {id:'EMP-03',nombre:'Agua Purificada Manantial de Curiepe',rubro:'Hogar/Ferretería',sector:'Curiepe',estadoOperativo:'Con delivery',whatsapp:'584245551122',descripcion:'Recarga y entrega de botellones de agua potable.',productos:[{nombre:'Recarga botellón 20L',precio:'Ref. $1.50'},{nombre:'Bolsa de hielo 5kg',precio:'Ref. $2.00'}],x:492,y:444},
+      {id:'EMP-04',nombre:'RefriCosta Servicios Técnicos',rubro:'Servicios Técnicos',sector:'La Esperanza',estadoOperativo:'Abierto hoy',whatsapp:'584167778899',descripcion:'Mantenimiento de aires y neveras.',productos:[{nombre:'Mantenimiento split 12.000 BTU',precio:'Ref. $25.00'},{nombre:'Revisión técnica',precio:'Ref. $10.00'}],x:678,y:552},
+      {id:'EMP-05',nombre:'Farmacia Comunitaria Sotillo Salud',rubro:'Salud',sector:'Sotillo',estadoOperativo:'Planta activa',whatsapp:'584143334455',descripcion:'Medicamentos y entrega rápida en sectores vecinos.',productos:[{nombre:'Kit primeros auxilios',precio:'Ref. $12.00'},{nombre:'Toma de tensión',precio:'Ref. $2.00'}],x:625,y:625},
+    ],
+  };
+
+  function loadState(){try{const raw=localStorage.getItem(LS_KEY);if(!raw)return structuredClone(DEFAULT_DATA);const p=JSON.parse(raw);if(!p.reports||!p.entrepreneurs)return structuredClone(DEFAULT_DATA);return p}catch{return structuredClone(DEFAULT_DATA)}}
+  function saveState(){try{localStorage.setItem(LS_KEY,JSON.stringify({reports:state.reports,entrepreneurs:state.entrepreneurs}))}catch(e){console.warn('No se pudo guardar en localStorage',e)}}
+
+  const stored = loadState();
+  const state = {
+    view:'home',
+    exploreTab:'explorar',
+    selectedZone:'Todo Brión',
+    reportSearch:'', reportCatFilter:'Todas', reportStatusFilter:'Todos',
+    empRubroFilter:'Todos',
+    reports:stored.reports,
+    entrepreneurs:stored.entrepreneurs,
+    pendingPhoto:null,
+    maps: {},
+  };
+
+  /* ---------- VALIDACIÓN / MÁSCARA ---------- */
+  function validateForm(form){
+    $$('.field-error',form).forEach(el=>el.classList.remove('field-error'));
+    $$('.field-msg',form).forEach(el=>el.remove());
+    let ok=true;
+    form.querySelectorAll('[required]').forEach(input=>{
+      if(!input.value.trim()){
+        ok=false;input.classList.add('field-error');
+        const m=document.createElement('div');m.className='field-msg';m.textContent='Este campo es obligatorio';input.after(m);
+      }
+    });
+    const wa=form.querySelector('#biz-wa');
+    if(wa&&wa.value.trim()){
+      const d=wa.value.replace(/\D/g,'');
+      if(d.length<10){ok=false;wa.classList.add('field-error');const m=document.createElement('div');m.className='field-msg';m.textContent='Ingresa un número válido (ej. +58 412-1234567)';wa.after(m)}
+    }
+    return ok;
+  }
+  const fmtPhone = v => {
+    const d=v.replace(/\D/g,'').slice(0,12);
+    if(!d)return ''; if(d.length<=4)return d; if(d.length<=7)return `${d.slice(0,4)}-${d.slice(4)}`;
+    return `${d.slice(0,4)}-${d.slice(4,7)}-${d.slice(7)}`;
+  };
+
+  /* =====================================================
+     FOTO: compresión y manejo
+     ===================================================== */
+  function compressImage(file){
+    return new Promise((resolve,reject)=>{
+      if(!file.type.startsWith('image/')){ reject(new Error('Tipo de archivo no válido')); return; }
+      if(file.size > MAX_PHOTO_BYTES){ reject(new Error('La imagen supera los 8 MB')); return; }
+      const url=URL.createObjectURL(file);
+      const img=new Image();
+      img.onload=()=>{
+        URL.revokeObjectURL(url);
+        let {width,height}=img;
+        const ratio=Math.min(1, MAX_PHOTO_SIDE/Math.max(width,height));
+        width=Math.round(width*ratio); height=Math.round(height*ratio);
+        const canvas=document.createElement('canvas');
+        canvas.width=width; canvas.height=height;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0,width,height);
+        let quality=0.78;
+        let dataUrl=canvas.toDataURL('image/jpeg',quality);
+        // si sigue pesando > 500KB, bajar calidad
+        while(dataUrl.length > 700000 && quality > 0.4){
+          quality-=0.1;
+          dataUrl=canvas.toDataURL('image/jpeg',quality);
+        }
+        resolve(dataUrl);
+      };
+      img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error('No se pudo leer la imagen')); };
+      img.src=url;
+    });
+  }
+
+  function setPendingPhoto(dataUrl){
+    state.pendingPhoto=dataUrl||null;
+    const empty=$('#photo-empty'), wrap=$('#photo-preview-wrap'), img=$('#photo-preview-img'), counter=$('#photo-counter');
+    if(state.pendingPhoto){
+      empty.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      img.src=state.pendingPhoto;
+      counter.textContent='1/1';
+    } else {
+      empty.classList.remove('hidden');
+      wrap.classList.add('hidden');
+      img.src='';
+      counter.textContent='0/1';
+    }
+  }
+
+  async function handlePhotoFile(file){
+    if(!file) return;
+    try{
+      showToast('Procesando foto…','⏳');
+      const dataUrl=await compressImage(file);
+      setPendingPhoto(dataUrl);
+      showToast('Foto lista para el reporte','📷');
+    }catch(err){
+      showToast(err.message||'Error al procesar la foto','⚠️');
+    }
+  }
+
+  /* =====================================================
+     MOTOR DE MAPA
+     ===================================================== */
+  function createMapInstance(host, kind){
+    const tpl = document.getElementById('tpl-map-svg');
+    const svgClone = tpl.content.firstElementChild.cloneNode(true);
+    const world = document.createElement('div');
+    world.id = 'map-world';
+    world.style.cssText = 'position:absolute;top:0;left:0;width:1200px;height:900px;transform-origin:0 0;will-change:transform;';
+    world.appendChild(svgClone);
+
+    const markersLayer = document.createElement('div');
+    markersLayer.className='absolute inset-0 pointer-events-none';
+    world.appendChild(markersLayer);
+
+    const draftPin = document.createElement('div');
+    draftPin.className='draft-pin hidden';
+    draftPin.innerHTML=`<div class="draft-pin-pulse"></div><div class="map-pin-body bg-rose-600"><span class="map-pin-icon">📍</span></div>`;
+    world.appendChild(draftPin);
+
+    host.innerHTML='';
+    host.appendChild(world);
+
+    const cam = { x:0,y:0,scale:1,minScale:0.55,maxScale:2.8,isDragging:false,dragMoved:false,sx:0,sy:0,scx:0,scy:0 };
+    const inst = { host, world, markersLayer, draftPin, cam, kind, pickingMode:false, draft:null, layer:'all' };
+
+    const applyTransform=(smooth=false)=>{
+      world.style.transition = smooth ? 'transform .45s cubic-bezier(.22,1,.36,1)' : 'none';
+      world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.scale})`;
+    };
+    inst.applyTransform = applyTransform;
+
+    const centerOn=(wx,wy,scale,smooth=true)=>{
+      const rect=host.getBoundingClientRect();
+      cam.scale=clamp(scale,cam.minScale,cam.maxScale);
+      cam.x=rect.width/2-wx*cam.scale;
+      cam.y=rect.height/2-wy*cam.scale;
+      applyTransform(smooth);
+    };
+    inst.centerOn = centerOn;
+
+    const clientToWorld=(cx,cy)=>{
+      const r=host.getBoundingClientRect();
+      return {
+        x:clamp((cx-r.left-cam.x)/cam.scale,20,1180),
+        y:clamp((cy-r.top-cam.y)/cam.scale,20,880),
+      };
+    };
+    inst.clientToWorld = clientToWorld;
+
+    const zoomCenter=(factor)=>{
+      const r=host.getBoundingClientRect();
+      const cx=r.width/2, cy=r.height/2;
+      const ns=clamp(cam.scale*factor,cam.minScale,cam.maxScale);
+      const ratio=ns/cam.scale;
+      cam.x=cx-(cx-cam.x)*ratio; cam.y=cy-(cy-cam.y)*ratio; cam.scale=ns;
+      applyTransform(true);
+    };
+    inst.zoomCenter = zoomCenter;
+
+    host.addEventListener('pointerdown',e=>{
+      if(e.target.closest('button, select, input, a, .map-pin, .draft-pin, .sector-hotspot')) return;
+      cam.isDragging=true; cam.dragMoved=false;
+      cam.sx=e.clientX; cam.sy=e.clientY; cam.scx=cam.x; cam.scy=cam.y;
+    });
+
+    const onMove = e=>{
+      if(e.target.closest(`#${host.id}`)){
+        const w=clientToWorld(e.clientX,e.clientY);
+        const g=worldToGeo(w.x,w.y);
+        const sec=detectNearestSector(w.x,w.y);
+        const el=host.querySelector('.cursor-coords');
+        if(el) el.textContent=`${g.lat.toFixed(4)}° N, ${g.lng.toFixed(4)}° W · ${sec}`;
+      }
+      if(!cam.isDragging) return;
+      const dx=e.clientX-cam.sx, dy=e.clientY-cam.sy;
+      if(Math.abs(dx)>4||Math.abs(dy)>4) cam.dragMoved=true;
+      cam.x=cam.scx+dx; cam.y=cam.scy+dy;
+      applyTransform(false);
+    };
+    const onUp = e=>{
+      if(!cam.isDragging) return;
+      const wasClick=!cam.dragMoved;
+      cam.isDragging=false;
+      if(!wasClick) return;
+      if(!e.target.closest(`#${host.id}`)) return;
+      if(e.target.closest('button, select, .map-pin, .draft-pin, .sector-hotspot')) return;
+      if(inst.pickingMode){
+        const w=clientToWorld(e.clientX,e.clientY);
+        placePin(inst, w.x, w.y, true);
+      }
+    };
+    window.addEventListener('pointermove',onMove);
+    window.addEventListener('pointerup',onUp);
+
+    host.addEventListener('wheel',e=>{
+      e.preventDefault();
+      const r=host.getBoundingClientRect();
+      const mx=e.clientX-r.left, my=e.clientY-r.top;
+      const factor=e.deltaY<0?1.16:0.86;
+      const ns=clamp(cam.scale*factor,cam.minScale,cam.maxScale);
+      const ratio=ns/cam.scale;
+      cam.x=mx-(mx-cam.x)*ratio; cam.y=my-(my-cam.y)*ratio; cam.scale=ns;
+      applyTransform(false);
+    },{passive:false});
+
+    svgClone.querySelectorAll('.sector-hotspot').forEach(el=>{
+      const activate=()=>{
+        const sec=el.dataset.sector;
+        state.selectedZone=sec;
+        const t=SECTORS[sec]; if(t) centerOn(t.x,t.y,t.scale,true);
+        if(kind==='explore'){ const z=$('#explore-zone'); if(z)z.value=sec; renderExplore(); }
+      };
+      el.addEventListener('click',ev=>{ev.stopPropagation();activate()});
+      el.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();activate()}});
+    });
+
+    host.querySelectorAll('[data-zoom]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        if(b.dataset.zoom==='in') zoomCenter(1.25);
+        else if(b.dataset.zoom==='out') zoomCenter(0.8);
+        else centerOn(SECTORS['Todo Brión'].x,SECTORS['Todo Brión'].y,SECTORS['Todo Brión'].scale,true);
+      });
+    });
+
+    host.querySelectorAll('[data-layer]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const layer=b.dataset.layer;
+        inst.layer=layer;
+        const prefix = kind==='report'?'layer-btn-report':kind==='business'?'layer-btn-biz':'layer-btn-explore';
+        host.querySelectorAll('.'+prefix).forEach(x=>{
+          const active=x.dataset.layer===layer;
+          x.className = active
+            ? `${prefix} px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer`
+            : `${prefix} px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer`;
+        });
+        renderMarkers(inst);
+      });
+    });
+
+    inst.draftPin.addEventListener('pointerdown',e=>{
+      if(!inst.draft) return;
+      e.stopPropagation();
+      const onMove2=ev=>{
+        const w=clientToWorld(ev.clientX,ev.clientY);
+        placePin(inst,w.x,w.y,false);
+      };
+      const onUp2=()=>{
+        window.removeEventListener('pointermove',onMove2);
+        window.removeEventListener('pointerup',onUp2);
+        if(inst.draft) syncDraftUI(inst);
+      };
+      window.addEventListener('pointermove',onMove2);
+      window.addEventListener('pointerup',onUp2);
+    });
+
+    function placePin(inst, wx, wy, sync=true){
+      inst.draft={x:wx,y:wy,...worldToGeo(wx,wy)};
+      const sec=detectNearestSector(wx,wy);
+      inst.draft.sector=sec;
+      inst.draftPin.style.left=`${wx}px`;
+      inst.draftPin.style.top=`${wy}px`;
+      inst.draftPin.classList.remove('hidden');
+      const body=inst.draftPin.querySelector('.map-pin-body');
+      body.className = kind==='business'?'map-pin-body bg-manglar-700':'map-pin-body bg-rose-600';
+      const pulse=inst.draftPin.querySelector('.draft-pin-pulse');
+      pulse.className = kind==='business'?'draft-pin-pulse emp':'draft-pin-pulse';
+      if(sync) syncDraftUI(inst);
+    }
+    inst.placePin = placePin;
+
+    return inst;
+  }
+
+  function setPickingMode(inst,on){
+    inst.pickingMode=on;
+    inst.host.classList.toggle('picking-mode',on);
+  }
+
+  function syncDraftUI(inst){
+    const d=inst.draft;
+    if(inst.kind==='report'){
+      const info=$('#report-draft-info'), coord=$('#report-draft-coords'), sector=$('#report-draft-sector');
+      const status=$('#report-pick-status'), help=$('#report-pick-help');
+      if(d){
+        info.classList.remove('hidden');
+        coord.textContent=fmtCoord(d.lat,d.lng);
+        sector.textContent=d.sector;
+        $('#rep-sector').value = d.sector;
+        status.textContent='Marcado'; status.className='text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        help.textContent='Arrastra el pin para afinar el punto exacto.';
+        setPickingMode(inst,true);
+      } else {
+        info.classList.add('hidden');
+        status.textContent='Sin marcar'; status.className='text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        help.textContent='Toca el mapa para marcar la falla. Puedes arrastrar el pin para afinar.';
+        setPickingMode(inst,false);
+      }
+    } else if(inst.kind==='business'){
+      const info=$('#biz-draft-info'), coord=$('#biz-draft-coords'), sector=$('#biz-draft-sector');
+      const status=$('#biz-pick-status'), help=$('#biz-pick-help');
+      if(d){
+        info.classList.remove('hidden');
+        coord.textContent=fmtCoord(d.lat,d.lng);
+        sector.textContent=d.sector;
+        $('#biz-sector').value = d.sector;
+        status.textContent='Marcado'; status.className='text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        help.textContent='Arrastra el pin para ajustar la ubicación exacta.';
+        setPickingMode(inst,true);
+      } else {
+        info.classList.add('hidden');
+        status.textContent='Sin marcar'; status.className='text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        help.textContent='Toca el mapa para ubicar tu negocio. Puedes arrastrar el pin para ajustar.';
+        setPickingMode(inst,false);
+      }
+    }
+  }
+  function clearDraft(inst){
+    inst.draft=null;
+    inst.draftPin.classList.add('hidden');
+    syncDraftUI(inst);
+  }
+
+  /* =====================================================
+     RENDER DE MARKERS
+     ===================================================== */
+  function renderMarkers(inst){
+    const layer=inst.markersLayer;
+    const showRep = inst.layer==='all'||inst.layer==='reports';
+    const showEmp = inst.layer==='all'||inst.layer==='entrepreneurs';
+    const frag=document.createDocumentFragment();
+
+    if(showRep){
+      getFilteredReports().forEach(r=>{
+        const st=STATUS_STYLE[r.estado]||STATUS_STYLE['Reportado'];
+        const pin=document.createElement('button');
+        pin.className='map-pin pointer-events-auto'+(r.photo?' has-photo':'');
+        pin.style.left=`${r.x}px`; pin.style.top=`${r.y}px`;
+        pin.title=`${r.titulo} (${r.estado})`;
+        pin.dataset.action='focus-report'; pin.dataset.id=r.id;
+        pin.innerHTML=`<div class="map-pin-body ${st.pinBg}"><span class="map-pin-icon">${CATEGORY_ICON[r.categoria]||'📍'}</span></div>`;
+        frag.appendChild(pin);
+      });
+    }
+    if(showEmp){
+      getFilteredEntrepreneurs().forEach(emp=>{
+        const pin=document.createElement('button');
+        pin.className='map-pin pointer-events-auto';
+        pin.style.left=`${emp.x}px`; pin.style.top=`${emp.y}px`;
+        pin.title=`${emp.nombre} · ${emp.rubro}`;
+        pin.dataset.action='focus-emp'; pin.dataset.id=emp.id;
+        pin.innerHTML=`<div class="map-pin-body bg-teal-700 ring-2 ring-amber-300"><span class="map-pin-icon">${CATEGORY_ICON[emp.rubro]||'🏪'}</span></div>`;
+        frag.appendChild(pin);
+      });
+    }
+    layer.replaceChildren(frag);
+  }
+
+  /* =====================================================
+     FILTROS
+     ===================================================== */
+  const getFilteredReports=()=>state.reports.filter(r=>{
+    const mz=state.selectedZone==='Todo Brión'||r.sector===state.selectedZone;
+    const mc=state.reportCatFilter==='Todas'||r.categoria===state.reportCatFilter;
+    const ms=state.reportStatusFilter==='Todos'||r.estado===state.reportStatusFilter;
+    const q=state.reportSearch.trim().toLowerCase();
+    const mq=!q||[r.titulo,r.sector,r.referencia,r.categoria].some(v=>v.toLowerCase().includes(q));
+    return mz&&mc&&ms&&mq;
+  });
+  const getFilteredEntrepreneurs=()=>state.entrepreneurs.filter(e=>{
+    const mz=state.selectedZone==='Todo Brión'||e.sector===state.selectedZone;
+    const mr=state.empRubroFilter==='Todos'||e.rubro===state.empRubroFilter;
+    return mz&&mr;
+  });
+
+  /* =====================================================
+     RENDER GENERAL
+     ===================================================== */
+  function renderHeaderMetrics(){
+    $('#hdr-active-reports').textContent = state.reports.filter(r=>r.estado!=='Resuelto').length;
+    $('#hdr-resolved-reports').textContent = state.reports.filter(r=>r.estado==='Resuelto').length;
+    $('#hdr-entrepreneurs').textContent = state.entrepreneurs.length;
+    $('#home-active-reports').textContent = `${state.reports.filter(r=>r.estado!=='Resuelto').length} fallas activas`;
+    $('#home-entrepreneurs').textContent = `${state.entrepreneurs.length} emprendedores`;
+  }
+
+  function renderHomeRecent(){
+    const rep = state.reports.slice(0,4).map(r=>{
+      const st=STATUS_STYLE[r.estado]||STATUS_STYLE['Reportado'];
+      return `<button data-action="focus-report" data-id="${r.id}" class="w-full text-left px-4 sm:px-5 py-3 hover:bg-slate-50 transition flex items-center gap-3 cursor-pointer">
+        <span class="text-lg shrink-0">${CATEGORY_ICON[r.categoria]||'📍'}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-xs font-bold text-slate-900 truncate">${esc(r.titulo)}</span>
+          <span class="block text-[11px] text-slate-500 truncate">${esc(r.sector)} · ${esc(r.fecha)}${r.photo?' · 📷':''}</span>
+        </span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.badge} shrink-0">${esc(r.estado)}</span>
+      </button>`;
+    }).join('');
+    $('#home-recent-reports').innerHTML = rep || `<p class="text-xs text-slate-500 text-center py-6">Sin fallas registradas.</p>`;
+
+    const emp = state.entrepreneurs.slice(0,4).map(e=>`
+      <button data-action="focus-emp" data-id="${e.id}" class="w-full text-left px-4 sm:px-5 py-3 hover:bg-slate-50 transition flex items-center gap-3 cursor-pointer">
+        <span class="text-lg shrink-0">${CATEGORY_ICON[e.rubro]||'🏪'}</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-xs font-bold text-slate-900 truncate">${esc(e.nombre)}</span>
+          <span class="block text-[11px] text-slate-500 truncate">${esc(e.rubro)} · ${esc(e.sector)}</span>
+        </span>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">${esc(e.estadoOperativo)}</span>
+      </button>`).join('');
+    $('#home-recent-emps').innerHTML = emp || `<p class="text-xs text-slate-500 text-center py-6">Sin emprendedores registrados.</p>`;
+  }
+
+  function renderExplore(){
+    const repList = getFilteredReports();
+    $('#explore-reports-list').innerHTML = repList.length ? repList.map(r=>{
+      const st=STATUS_STYLE[r.estado]||STATUS_STYLE['Reportado'];
+      const photoBtn = r.photo
+        ? `<button type="button" data-action="zoom-photo" data-src="${r.photo}" class="photo-chip cursor-pointer">📷 Ver foto</button>`
+        : '';
+      return `<article data-action="focus-report" data-id="${r.id}" class="p-3 rounded-2xl border border-slate-200 hover:border-rose-300 bg-white shadow-xs transition cursor-pointer space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-rose-700">${CATEGORY_ICON[r.categoria]||'📍'} ${esc(r.categoria)}</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.badge}">${esc(r.estado)}</span>
+        </div>
+        <h3 class="text-xs font-bold text-slate-900 leading-snug">${esc(r.titulo)}</h3>
+        <p class="text-[11px] text-slate-500">📍 <strong>${esc(r.sector)}</strong> · ${esc(r.referencia)}</p>
+        ${photoBtn}
+        <div class="pt-1 border-t border-slate-100 flex items-center justify-between gap-2">
+          <span class="text-[10px] text-slate-400">${esc(r.fecha)}</span>
+          <button data-action="confirm-report" data-id="${r.id}" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px] transition cursor-pointer">👍 ${r.confirmaciones}</button>
+        </div>
+      </article>`;
+    }).join('') : `<p class="text-xs text-slate-500 text-center py-6">No hay fallas con este filtro.</p>`;
+
+    const empList = getFilteredEntrepreneurs();
+    $('#explore-emps-list').innerHTML = empList.length ? empList.map(e=>{
+      const wa=waLink(e.whatsapp,e.nombre,e.productos[0]?.nombre||'');
+      const items = e.productos.map(p=>`<div class="flex justify-between text-[11px] py-0.5 border-b border-slate-100 last:border-b-0"><span class="text-slate-700">${esc(p.nombre)}</span><strong class="text-manglar-700">${esc(p.precio)}</strong></div>`).join('');
+      return `<article class="p-3 rounded-2xl border border-slate-200 hover:border-emerald-300 bg-white shadow-xs space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-manglar-700">${CATEGORY_ICON[e.rubro]||'🏪'} ${esc(e.rubro)}</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${esc(e.estadoOperativo)}</span>
+        </div>
+        <h3 class="text-xs font-bold text-slate-900">${esc(e.nombre)}</h3>
+        <p class="text-[11px] text-slate-500">📍 ${esc(e.sector)}</p>
+        <div class="bg-slate-50 rounded-xl p-2 border border-slate-100">${items}</div>
+        <div class="flex gap-2">
+          <button data-action="focus-emp" data-id="${e.id}" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-[11px] cursor-pointer">📍 Ver</button>
+          <a href="${wa}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">💬 WhatsApp</a>
+        </div>
+      </article>`;
+    }).join('') : `<p class="text-xs text-slate-500 text-center py-6">No hay emprendedores con este filtro.</p>`;
+
+    $('#explore-admin-list').innerHTML = state.reports.map(r=>{
+      const st=STATUS_STYLE[r.estado]||STATUS_STYLE['Reportado'];
+      const opts = STATUS.map(s=>`<option value="${s}" ${r.estado===s?'selected':''}>${s}</option>`).join('');
+      return `<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate">${esc(r.titulo)}</p>
+            <p class="text-[11px] text-slate-500">${esc(r.sector)} · ${esc(r.categoria)} · 👍 ${r.confirmaciones}${r.photo?' · 📷':''}</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${st.badge}">${esc(r.estado)}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button data-action="focus-report" data-id="${r.id}" class="text-[11px] font-semibold text-costa-700 underline cursor-pointer">Ver pin</button>
+          <select data-action="change-status" data-id="${r.id}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-slate-50 cursor-pointer">${opts}</select>
+        </div>
+      </div>`;
+    }).join('');
+
+    if(state.maps.explore) renderMarkers(state.maps.explore);
+    if(state.maps.report) renderMarkers(state.maps.report);
+    if(state.maps.business) renderMarkers(state.maps.business);
+  }
+
+  function renderAll(){
+    renderHeaderMetrics();
+    renderHomeRecent();
+    renderExplore();
+  }
+
+  /* =====================================================
+     NAVEGACIÓN (con hash routing)
+     ===================================================== */
+  const VALID_VIEWS = ['home','report','business','explore'];
+
+  function navigate(view, tab, opts={}){
+    if(!VALID_VIEWS.includes(view)) view='home';
+    state.view=view;
+    VALID_VIEWS.forEach(v=>{
+      const el=$(`#view-${v}`);
+      if(el) el.classList.toggle('active', v===view);
+    });
+    if(!opts.silent){
+      const newHash = '#'+view + (tab?`/${tab}`:'');
+      if(location.hash!==newHash) history.pushState({view,tab}, '', newHash);
+    }
+    window.scrollTo({top:0,behavior:'smooth'});
+
+    if(view==='report' && !state.maps.report){
+      state.maps.report = createMapInstance($('#map-report'), 'report');
+      setTimeout(()=>state.maps.report.centerOn(SECTORS['Todo Brión'].x, SECTORS['Todo Brión'].y, 1.2, false), 40);
+      renderMarkers(state.maps.report);
+    }
+    if(view==='business' && !state.maps.business){
+      state.maps.business = createMapInstance($('#map-business'), 'business');
+      setTimeout(()=>state.maps.business.centerOn(SECTORS['Todo Brión'].x, SECTORS['Todo Brión'].y, 1.2, false), 40);
+      renderMarkers(state.maps.business);
+    }
+    if(view==='explore' && !state.maps.explore){
+      state.maps.explore = createMapInstance($('#map-explore'), 'explore');
+      setTimeout(()=>state.maps.explore.centerOn(SECTORS['Todo Brión'].x, SECTORS['Todo Brión'].y, 1.0, false), 40);
+      renderMarkers(state.maps.explore);
+    }
+    if(view==='explore' && tab){ switchExploreTab(tab); }
+  }
+
+  function switchExploreTab(tab){
+    state.exploreTab=tab;
+    ['explorar','emprendedores','gestion'].forEach(t=>{
+      const el=$(`#explore-panel-${t}`);
+      el.classList.toggle('hidden', t!==tab);
+      el.classList.toggle('flex', t===tab);
+    });
+    $$('.explore-tab-btn').forEach(btn=>{
+      const active=btn.dataset.tab===tab;
+      btn.className = active
+        ? 'explore-tab-btn py-2 px-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs border border-slate-200 transition cursor-pointer'
+        : 'explore-tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+    });
+  }
+
+  function parseHash(){
+    const h = (location.hash||'').replace(/^#/,'');
+    if(!h){ navigate('home', null, {silent:true}); return; }
+    const [view, tab] = h.split('/');
+    navigate(view, tab||null, {silent:true});
+  }
+
+  /* =====================================================
+     ACCIONES
+     ===================================================== */
+  function confirmReport(id){
+    const r=state.reports.find(x=>x.id===id); if(!r) return;
+    r.confirmaciones+=1; saveState(); renderAll();
+    showToast(`Confirmaste "${r.titulo}" (${r.confirmaciones} vecinos)`,'👍');
+  }
+  function changeStatus(id,val){
+    const r=state.reports.find(x=>x.id===id); if(!r) return;
+    r.estado=val; saveState(); renderAll();
+    showToast(`Estado actualizado a "${val}"`,'🛠️');
+  }
+
+  /* =====================================================
+     DELEGACIÓN GLOBAL
+     ===================================================== */
+  document.addEventListener('click',e=>{
+    const nav=e.target.closest('[data-nav]');
+    if(nav){ e.preventDefault(); navigate(nav.dataset.nav, nav.dataset.tab); return; }
+    const tabBtn=e.target.closest('.explore-tab-btn');
+    if(tabBtn){ switchExploreTab(tabBtn.dataset.tab); return; }
+
+    const el=e.target.closest('[data-action]');
+    if(!el) return;
+    const a=el.dataset.action, id=el.dataset.id;
+
+    if(a==='clear-report-pin' && state.maps.report){ clearDraft(state.maps.report); return; }
+    if(a==='clear-biz-pin' && state.maps.business){ clearDraft(state.maps.business); return; }
+    if(a==='confirm-report'){ e.stopPropagation(); confirmReport(id); return; }
+    if(a==='focus-report'){
+      e.stopPropagation();
+      const r=state.reports.find(x=>x.id===id); if(!r) return;
+      if(state.view!=='explore'){ navigate('explore'); }
+      setTimeout(()=>{
+        if(state.maps.explore){
+          state.maps.explore.layer='all';
+          state.maps.explore.centerOn(r.x, r.y, 1.7, true);
+          switchExploreTab('explorar');
+        }
+      }, 120);
+      return;
+    }
+    if(a==='focus-emp'){
+      e.stopPropagation();
+      const emp=state.entrepreneurs.find(x=>x.id===id); if(!emp) return;
+      if(state.view!=='explore'){ navigate('explore'); }
+      setTimeout(()=>{
+        if(state.maps.explore){
+          state.maps.explore.layer='all';
+          state.maps.explore.centerOn(emp.x, emp.y, 1.7, true);
+          switchExploreTab('emprendedores');
+        }
+      }, 120);
+      return;
+    }
+    if(a==='remove-photo'){ setPendingPhoto(null); return; }
+    if(a==='zoom-photo'){
+      e.stopPropagation();
+      const src = el.dataset.src || state.pendingPhoto;
+      openLightbox(src);
+      return;
+    }
+    if(a==='close-lightbox'){ closeLightbox(); return; }
+  });
+  document.addEventListener('change',e=>{
+    const sel=e.target.closest('[data-action="change-status"]');
+    if(sel){ changeStatus(sel.dataset.id, sel.value); return; }
+    if(e.target.id==='explore-zone'){
+      state.selectedZone=e.target.value;
+      const t=SECTORS[state.selectedZone];
+      if(t && state.maps.explore) state.maps.explore.centerOn(t.x,t.y,t.scale,true);
+      renderExplore();
+    }
+    if(e.target.id==='explore-cat'){ state.reportCatFilter=e.target.value; renderExplore(); }
+    if(e.target.id==='explore-status'){ state.reportStatusFilter=e.target.value; renderExplore(); }
+    if(e.target.id==='explore-rubro'){ state.empRubroFilter=e.target.value; renderExplore(); }
+  });
+  document.addEventListener('input',e=>{
+    if(e.target.id==='explore-search'){
+      state.reportSearch=e.target.value;
+      debounce(()=>renderExplore(),120)();
+    }
+    if(e.target.id==='biz-wa'){ e.target.value=fmtPhone(e.target.value); }
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      if($('#lightbox').classList.contains('open')){ closeLightbox(); }
+    }
+  });
+  window.addEventListener('popstate',parseHash);
+
+  /* =====================================================
+     FOTO: EVENTOS
+     ===================================================== */
+  function bindPhotoEvents(){
+    const camInput = $('#photo-input-camera');
+    const upInput = $('#photo-input-upload');
+
+    $('#btn-photo-camera').addEventListener('click',()=>camInput.click());
+    $('#btn-photo-upload').addEventListener('click',()=>upInput.click());
+
+    camInput.addEventListener('change',e=>{
+      const f=e.target.files&&e.target.files[0];
+      handlePhotoFile(f);
+      e.target.value='';
+    });
+    upInput.addEventListener('change',e=>{
+      const f=e.target.files&&e.target.files[0];
+      handlePhotoFile(f);
+      e.target.value='';
+    });
+
+    // Drag & drop sobre el contenedor
+    const dropZone = $('#photo-empty');
+    ['dragenter','dragover'].forEach(ev=>{
+      dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.add('dragover')});
+    });
+    ['dragleave','drop'].forEach(ev=>{
+      dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.remove('dragover')});
+    });
+    dropZone.addEventListener('drop',e=>{
+      const f=e.dataTransfer.files&&e.dataTransfer.files[0];
+      handlePhotoFile(f);
+    });
+
+    // Pegar imagen desde el portapapeles si el foco está en el form
+    $('#form-report').addEventListener('paste',e=>{
+      const items = (e.clipboardData||{}).items;
+      if(!items) return;
+      for(const it of items){
+        if(it.type.startsWith('image/')){
+          const f=it.getAsFile();
+          if(f){ handlePhotoFile(f); e.preventDefault(); break; }
+        }
+      }
+    });
+  }
+
+  /* =====================================================
+     FORMULARIOS
+     ===================================================== */
+  function bindForms(){
+    $('#form-report').addEventListener('submit',e=>{
+      e.preventDefault();
+      const inst=state.maps.report;
+      if(!inst) return;
+      if(!inst.draft){ showToast('Primero marca el punto en el mapa','📍'); return; }
+      if(!validateForm(e.target)){ showToast('Revisa los campos obligatorios','⚠️'); return; }
+      const nuevo={
+        id:uid('REP'),
+        categoria:$('#rep-cat').value,
+        titulo:$('#rep-titulo').value.trim(),
+        referencia:$('#rep-referencia').value.trim(),
+        descripcion:$('#rep-desc').value.trim()||'Falla reportada desde Vecino Activo.',
+        sector:$('#rep-sector').value,
+        impacto:$('#rep-impacto').value,
+        estado:'Reportado',
+        confirmaciones:1,
+        fecha:'Justo ahora',
+        x:inst.draft.x, y:inst.draft.y,
+        photo: state.pendingPhoto || null,
+      };
+      try{
+        state.reports.unshift(nuevo);
+        saveState();
+      }catch(err){
+        // si localStorage falla por tamaño de foto, guarda sin foto
+        state.reports[0].photo = null;
+        saveState();
+        showToast('Foto demasiado grande para guardar. Reporte guardado sin foto.','⚠️');
+      }
+      e.target.reset();
+      clearDraft(inst);
+      setPendingPhoto(null);
+      renderAll();
+      showToast('Falla publicada en el mapa','📍',{label:'Ver mapa',fn:()=>navigate('explore')});
+      navigate('home');
+    });
+
+    $('#form-business').addEventListener('submit',e=>{
+      e.preventDefault();
+      const inst=state.maps.business;
+      if(!inst) return;
+      if(!inst.draft){ showToast('Primero ubica tu negocio en el mapa','🏪'); return; }
+      if(!validateForm(e.target)){ showToast('Revisa los campos obligatorios','⚠️'); return; }
+      const nuevo={
+        id:uid('EMP'),
+        nombre:$('#biz-nombre').value.trim(),
+        rubro:$('#biz-rubro').value,
+        sector:$('#biz-sector').value,
+        estadoOperativo:$('#biz-estado').value,
+        whatsapp:$('#biz-wa').value.replace(/\D/g,''),
+        descripcion:$('#biz-desc').value.trim(),
+        productos:[{nombre:$('#biz-prod').value.trim(),precio:$('#biz-precio').value.trim()}],
+        x:inst.draft.x, y:inst.draft.y,
+      };
+      state.entrepreneurs.unshift(nuevo);
+      saveState();
+      e.target.reset();
+      clearDraft(inst);
+      renderAll();
+      showToast(`"${nuevo.nombre}" agregado al mapa`,'🛍️',{label:'Ver mapa',fn:()=>navigate('explore')});
+      navigate('home');
+    });
+
+    $('#btn-report-geolocate').addEventListener('click',()=>useGeo(state.maps.report));
+    $('#btn-biz-geolocate').addEventListener('click',()=>useGeo(state.maps.business));
+  }
+
+  function useGeo(inst){
+    if(!inst) return;
+    if(!navigator.geolocation){ showToast('Geolocalización no disponible','⚠️'); return; }
+    navigator.geolocation.getCurrentPosition(pos=>{
+      const {latitude:lat,longitude:lng}=pos.coords;
+      const w=geoToWorld(lat,lng);
+      if(w.x<0||w.x>1200||w.y<0||w.y>900){ showToast('Tu ubicación está fuera del Municipio Brión','📍'); return; }
+      inst.centerOn(w.x,w.y,1.8,true);
+      inst.placePin(inst,w.x,w.y,true);
+      showToast('Ubicación centrada y marcada','🎯');
+    },()=>showToast('No se pudo obtener tu ubicación','⚠️'));
+  }
+
+  /* =====================================================
+     INIT
+     ===================================================== */
+  document.addEventListener('DOMContentLoaded',()=>{
+    bindForms();
+    bindPhotoEvents();
+    renderAll();
+    parseHash();
+  });
+
+})();
+</script>
+</body>
+</html>
